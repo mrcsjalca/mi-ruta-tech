@@ -1,0 +1,166 @@
+const domain = window.MiRutaDomain;
+const missionData = domain.missions;
+const state = { view: 'hoy', ...domain.readProgress(), offerAnalyzed: false };
+const PROJECT_NAME = 'Proyecto Base';
+const $ = (selector) => document.querySelector(selector);
+const $$ = (selector) => [...document.querySelectorAll(selector)];
+
+function applyProjectName() {
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  let node;
+  while ((node = walker.nextNode())) node.nodeValue = node.nodeValue.replaceAll('Proyecto Sentinel', PROJECT_NAME).replaceAll('Sentinel', PROJECT_NAME);
+  document.title = `Mi Ruta Tech · ${PROJECT_NAME}`;
+}
+
+function applyTheme(theme) {
+  document.body.classList.toggle('dark-mode', theme === 'dark');
+  const toggle = $('#theme-toggle');
+  if (toggle) { toggle.textContent = theme === 'dark' ? '☼' : '◐'; toggle.title = theme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'; }
+  localStorage.setItem('miruta-theme', theme);
+}
+
+function mountThemeToggle() {
+  const topActions = $('.top-actions');
+  if (!topActions || $('#theme-toggle')) return;
+  const button = document.createElement('button');
+  button.id = 'theme-toggle'; button.className = 'theme-toggle'; button.dataset.action = 'toggle-theme'; button.type = 'button';
+  topActions.insertBefore(button, topActions.firstChild);
+  applyTheme(localStorage.getItem('miruta-theme') || 'light');
+}
+
+function mountCoach() {
+  const home = $('#view-hoy');
+  if (!home || $('#coach-panel')) return;
+  const panel = document.createElement('section');
+  panel.id = 'coach-panel'; panel.className = 'panel coach-panel';
+  panel.innerHTML = '<div class="panel-heading"><div><p class="eyebrow">COACH DE RUTA</p><h3>Sugerencias con motivo</h3></div><span class="coach-badge">REGLAS LOCALES</span></div><p class="coach-intro">Pequeñas recomendaciones basadas en tu tiempo, progreso y evidencias. Más adelante podrás activar una IA generativa con control de privacidad.</p><div class="recommendation-list" id="recommendation-list"></div>';
+  home.appendChild(panel);
+  renderRecommendations();
+}
+
+function renderRecommendations() {
+  const list = $('#recommendation-list');
+  if (!list) return;
+  list.innerHTML = domain.getDailyRecommendations(state, 45).map((item, index) => `<button class="recommendation" data-recommendation="${index}"><span class="recommendation-type">${item.type}</span><strong>${item.title}</strong><small>${item.reason}</small><span class="recommendation-arrow">↗</span></button>`).join('');
+}
+
+function showView(view) {
+  state.view = view;
+  $$('.view').forEach((el) => el.classList.toggle('active-view', el.id === `view-${view}`));
+  $$('.nav-item').forEach((el) => el.classList.toggle('active', el.dataset.view === view));
+  const labels = { hoy: 'Hoy', proyecto: PROJECT_NAME, entrevista: 'Entrevista', oferta: 'Analizar oferta', perfil: 'Perfil' };
+  $('#breadcrumb-current').textContent = labels[view];
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function renderMissions() {
+  $('#mission-list').innerHTML = missionData.map((mission, index) => {
+    const done = state.missions[index];
+    const current = !done && state.missions.slice(0, index).every(Boolean);
+    return `<div class="mission-item ${done ? 'done' : ''} ${current ? 'current' : ''}"><button class="mission-check" data-mission="${index}" aria-label="${done ? 'Reabrir' : 'Completar'} misión">${done ? '✓' : current ? '›' : ''}</button><div class="mission-info"><strong>${mission.id} · ${mission.title}</strong><small>${mission.description}</small></div><span class="mission-time">${mission.duration} min</span></div>`;
+  }).join('');
+}
+
+function renderEvidence() {
+  const evidence = state.evidence || [];
+  $('#evidence-count').textContent = evidence.length;
+  $('#evidence-list').innerHTML = evidence.length ? evidence.slice().reverse().map((item) => `<div class="evidence-item"><span class="evidence-file">${item.type === 'Código' ? '▤' : '⌁'}</span><div><strong>${item.title}</strong><small>${item.type} · ${item.createdAt}</small></div></div>`).join('') : '<p class="empty-state">Todavía no hay evidencias guardadas.</p>';
+}
+
+function renderSavedOffers() {
+  const offers = state.offers || [];
+  $('#saved-offers-count').textContent = offers.length;
+  $('#saved-offer-list').innerHTML = offers.length ? offers.slice().reverse().map((offer, index) => `<div class="saved-offer ${index === 0 ? 'active' : ''}"><div class="company-logo ${index % 2 === 0 ? 'blue' : 'orange'}">${(offer.company || 'O').slice(0, 1).toUpperCase()}</div><div><strong>${offer.title}</strong><small>${offer.company || 'Fuente pegada'} · ${offer.createdAt}</small></div><span>›</span></div>`).join('') : '<p class="empty-state">Aún no has guardado ninguna oferta.</p>';
+}
+
+function renderOpportunitySnapshot(text) {
+  let card = $('#opportunity-card');
+  if (!card) {
+    card = document.createElement('section');
+    card.id = 'opportunity-card';
+    card.className = 'opportunity-card';
+    $('#offer-results').appendChild(card);
+  }
+  const snapshot = domain.getOpportunitySnapshot(text, state, 240);
+  card.innerHTML = `<div class="opportunity-head"><div><p class="eyebrow">MAPA DE OPORTUNIDAD</p><h2>Qué puede desbloquear esta oferta</h2><p>Una lectura orientativa para convertir la brecha en un plan. No es una promesa salarial ni una garantía de empleo.</p></div><div class="fit-score"><strong>${snapshot.fit}%</strong><span>encaje estimado</span></div></div><div class="opportunity-metrics"><div class="opportunity-metric"><span class="metric-icon money">€</span><div><strong>${snapshot.salary.junior}</strong><small>entrada orientativa</small></div></div><div class="opportunity-metric"><span class="metric-icon time">◷</span><div><strong>${snapshot.weeks} semanas</strong><small>a 4 h/semana para cerrar brechas</small></div></div><div class="opportunity-metric"><span class="metric-icon gap">◎</span><div><strong>${snapshot.gaps} brechas</strong><small>que merece la pena priorizar</small></div></div></div><div class="career-ladder">${snapshot.ladder.map((step, index) => `<div class="ladder-step ${index === 0 ? 'active' : ''}"><span>${step.label}</span><strong>${step.range}</strong><small>${step.note}</small></div>`).join('')}</div><div class="opportunity-foot"><span>Estimación: ${snapshot.assumptions}</span><a href="https://www.adecco.com/-/jssmedia/project/adecco/adecco-es/guia-salarial/pdf/GGSS-2026-COMPLETA_ES-.pdf" target="_blank" rel="noreferrer">Ver referencia salarial ↗</a></div>`;
+}
+
+function toast(message) {
+  const el = $('#toast'); el.textContent = message; el.classList.add('show');
+  window.clearTimeout(window.__toastTimer); window.__toastTimer = window.setTimeout(() => el.classList.remove('show'), 2800);
+}
+
+function openModal(title, copy) { $('#evidence-form').classList.add('hidden'); $('#modal-primary').classList.remove('hidden'); $('#modal-title').textContent = title; $('#modal-copy').textContent = copy; $('#modal').classList.remove('hidden'); }
+function openEvidenceModal() { $('#modal-title').textContent = 'Guardar evidencia'; $('#modal-copy').textContent = 'Conserva una prueba breve de lo que sabes hacer. Solo se guarda en este dispositivo.'; $('#evidence-form').classList.remove('hidden'); $('#modal-primary').classList.add('hidden'); $('#evidence-title').value = ''; $('#evidence-note').value = ''; $('#modal').classList.remove('hidden'); }
+function closeModal() { $('#modal').classList.add('hidden'); $('#evidence-form').classList.add('hidden'); $('#modal-primary').classList.remove('hidden'); }
+
+function analyzeOffer() {
+  const text = $('#offer-text').value.trim();
+  if (text.length < 30) { toast('Añade un poco más de texto para extraer competencias.'); return; }
+  const competencyData = domain.extractCompetencies(text);
+  $('#competency-grid').innerHTML = competencyData.map(({ name, copy, type, label }) => `<article class="competency"><div class="competency-head"><h3>${name}</h3><span class="match ${type}">${label}</span></div><p>${copy}</p><label class="competency-check"><input type="checkbox" ${type === 'strong' ? 'checked' : ''} /> Confirmar en mi ruta</label></article>`).join('');
+  renderOpportunitySnapshot(text);
+  $('#offer-results').classList.remove('hidden');
+  state.currentOffer = { text, source: 'Texto pegado', analyzedAt: new Date().toISOString() };
+  toast('Análisis listo. Revisa las competencias antes de guardarlo.');
+  setTimeout(() => $('#offer-results').scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
+}
+
+document.addEventListener('click', (event) => {
+  const nav = event.target.closest('[data-view]'); if (nav) { showView(nav.dataset.view); return; }
+  const mission = event.target.closest('[data-mission]');
+  if (mission) { const index = Number(mission.dataset.mission); state.missions[index] = !state.missions[index]; domain.saveProgress(state); renderMissions(); toast(state.missions[index] ? 'Misión completada. Guarda una evidencia para fijar el aprendizaje.' : 'Misión reabierta.'); return; }
+  const action = event.target.closest('[data-action]')?.dataset.action;
+  if (action === 'start-mission') openModal('Misión preparada', 'Tienes 35 minutos. Cuando termines, registra la decisión que tomaste y qué evidencia quieres conservar.');
+  if (action === 'close-modal') closeModal();
+  if (action === 'toggle-theme') applyTheme(document.body.classList.contains('dark-mode') ? 'light' : 'dark');
+  if (action === 'add-evidence') openEvidenceModal();
+  if (action === 'save-evidence') {
+    const title = $('#evidence-title').value.trim();
+    const note = $('#evidence-note').value.trim();
+    if (!title || !note) { toast('Completa el título y la nota breve.'); return; }
+    state.evidence = state.evidence || [];
+    state.evidence.push({ title, note, type: 'Nota', createdAt: new Date().toLocaleDateString('es-ES', { day: '2-digit', month: 'short' }) });
+    domain.saveProgress(state); renderEvidence(); renderRecommendations(); closeModal(); toast('Evidencia guardada en el proyecto.');
+  }
+  if (action === 'save-answer') { state.interviewAnswer = $('#answer').value; domain.saveProgress(state); toast('Respuesta guardada en tu perfil.'); }
+  if (action === 'analyze-offer') analyzeOffer();
+  if (action === 'save-offer') {
+    if (!state.currentOffer) { toast('Analiza una oferta antes de guardarla.'); return; }
+    const firstLine = state.currentOffer.text.split(/[.!?\n]/).find((part) => part.trim()) || 'Oferta analizada';
+    state.offers = state.offers || [];
+    state.offers.push({ title: firstLine.trim().slice(0, 34), company: 'Fuente pegada', source: state.currentOffer.source, createdAt: new Date().toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' }) });
+    domain.saveProgress(state); renderSavedOffers(); toast('Oferta guardada con su fuente y fecha.');
+  }
+  if (action === 'export-data') { const blob = new Blob([JSON.stringify(domain.makeExport(state), null, 2)], { type: 'application/json' }); const link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = 'mi-ruta-tech-progreso.json'; link.click(); URL.revokeObjectURL(link.href); toast('Progreso exportado.'); }
+  if (action === 'import-data') { $('#import-file').click(); }
+  if (event.target.closest('.toggle')) { event.target.closest('.toggle').classList.toggle('on'); toast('Preferencia actualizada.'); }
+  if (event.target.closest('[data-recommendation]')) { showView('proyecto'); }
+});
+
+applyProjectName();
+mountThemeToggle();
+mountCoach();
+renderMissions();
+renderEvidence();
+renderSavedOffers();
+if (state.interviewAnswer) $('#answer').value = state.interviewAnswer;
+$('#import-file').addEventListener('change', async (event) => {
+  const file = event.target.files?.[0];
+  if (!file) return;
+  try {
+    const imported = domain.importProgress(JSON.parse(await file.text()));
+    state.missions = imported.missions;
+    state.interviewAnswer = imported.interviewAnswer;
+    state.evidence = imported.evidence || [];
+    state.offers = imported.offers || [];
+    domain.saveProgress(state);
+    $('#answer').value = state.interviewAnswer;
+    renderMissions(); renderEvidence(); renderSavedOffers();
+    toast('Progreso importado correctamente.');
+  } catch (error) {
+    toast(`No se pudo importar: ${error.message}`);
+  } finally {
+    event.target.value = '';
+  }
+});

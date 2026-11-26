@@ -1,0 +1,29 @@
+# Mi Ruta Tech
+
+Prototipo web de un copiloto de carrera tech: convierte objetivos profesionales en misiones, evidencias, preparación de entrevistas y análisis de ofertas.
+
+## Incluye
+
+- Dashboard de progreso y siguiente acción.
+- Proyecto Base con misiones y evidencias locales.
+- Preparación de entrevistas basada en el trabajo realizado.
+- Análisis de ofertas con competencias revisables.
+- Mapa de oportunidad: encaje, brechas, tiempo estimado y rangos salariales orientativos.
+- Coach de ruta con recomendaciones explicables.
+- Modo oscuro, animaciones y persistencia local.
+
+## Ejecutar
+
+La demo es HTML/CSS/JS sin dependencias. Sirve `dist/` con cualquier servidor estático:
+
+```text
+npx serve dist
+```
+
+## Verificación
+
+```text
+node --test tests/domain.test.js
+```
+
+La lectura real de enlaces de LinkedIn y una IA remota requieren backend; la estrategia está documentada en [`docs/product-roadmap.md`](docs/product-roadmap.md).
