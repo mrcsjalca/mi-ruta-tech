@@ -38,6 +38,39 @@ function mountCoach() {
   renderRecommendations();
 }
 
+function readFocusWidget() {
+  return {
+    target: Number(localStorage.getItem('miruta-focus-target') || 45),
+    done: Number(localStorage.getItem('miruta-focus-done') || 0)
+  };
+}
+
+function renderFocusWidget() {
+  const widget = $('#focus-widget');
+  if (!widget) return;
+  const focus = readFocusWidget();
+  const percent = Math.min(100, Math.round((focus.done / focus.target) * 100));
+  const complete = focus.done >= focus.target;
+  widget.querySelector('.focus-progress-fill').style.width = `${percent}%`;
+  widget.querySelector('.focus-progress-label').textContent = `${focus.done}/${focus.target} min`;
+  widget.querySelector('.focus-copy').textContent = complete
+    ? 'Bloque completado. Repite otro cuando quieras seguir sumando constancia.'
+    : 'Elige un bloque pequeño y conviértelo en una evidencia que puedas enseñar.';
+  widget.querySelector('[data-action="focus-log"]').textContent = complete ? 'Empezar otro bloque' : 'Registrar 15 min';
+  widget.querySelectorAll('[data-focus-min]').forEach((button) => button.classList.toggle('selected', Number(button.dataset.focusMin) === focus.target));
+}
+
+function mountFocusWidget() {
+  const home = $('#view-hoy');
+  if (!home || $('#focus-widget')) return;
+  const widget = document.createElement('section');
+  widget.id = 'focus-widget';
+  widget.className = 'panel focus-widget';
+  widget.innerHTML = '<div class="panel-heading"><div><p class="eyebrow">WIDGET DE HOY</p><h3>Un bloque que sí cabe</h3></div><span class="focus-spark">✦</span></div><p class="focus-copy">Elige un bloque pequeño y conviértelo en una evidencia que puedas enseñar.</p><div class="focus-progress"><div class="progress-line"><i class="focus-progress-fill"></i></div><strong class="focus-progress-label">0/45 min</strong></div><div class="focus-controls"><div class="focus-presets"><button type="button" data-focus-min="15">15 min</button><button type="button" data-focus-min="30">30 min</button><button type="button" data-focus-min="45">45 min</button></div><button type="button" class="primary-button small" data-action="focus-log">Registrar 15 min</button></div>';
+  home.appendChild(widget);
+  renderFocusWidget();
+}
+
 function mountOfferLinkInput() {
   const panel = $('.offer-input-panel');
   if (!panel || $('#offer-url')) return;
@@ -155,6 +188,13 @@ document.addEventListener('click', (event) => {
       domain.saveProgress(state); renderSavedOffers(); input.value = ''; toast('Enlace guardado. Pega el texto si el portal requiere sesión.');
     } catch (_) { toast('Introduce un enlace válido que empiece por https://'); }
   }
+  if (action === 'focus-log') {
+    const focus = readFocusWidget();
+    const next = focus.done >= focus.target ? 0 : Math.min(focus.target, focus.done + 15);
+    localStorage.setItem('miruta-focus-done', String(next));
+    renderFocusWidget();
+    toast(next ? 'Bloque registrado. Tu constancia también cuenta.' : 'Nuevo bloque preparado.');
+  }
   if (action === 'export-data') { const blob = new Blob([JSON.stringify(domain.makeExport(state), null, 2)], { type: 'application/json' }); const link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = 'mi-ruta-tech-progreso.json'; link.click(); URL.revokeObjectURL(link.href); toast('Progreso exportado.'); }
   if (action === 'import-data') { $('#import-file').click(); }
   if (event.target.closest('.toggle')) { event.target.closest('.toggle').classList.toggle('on'); toast('Preferencia actualizada.'); }
@@ -171,6 +211,7 @@ document.addEventListener('change', (event) => {
 applyProjectName();
 mountThemeToggle();
 mountCoach();
+mountFocusWidget();
 mountOfferLinkInput();
 renderMissions();
 renderEvidence();

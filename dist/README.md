@@ -24,6 +24,8 @@ La sección de ofertas incluye un mapa de oportunidad con encaje, tiempo estimad
 
 También permite guardar un enlace de oferta para dejarlo preparado para la futura recuperación desde backend, y configurar una meta salarial personal para medir distancia hasta el siguiente tramo.
 
+El widget de foco ofrece bloques de 15, 30 o 45 minutos y registra la constancia local para que el siguiente paso sea visible y alcanzable.
+
 ## Ejecutar
 
 Sirve la carpeta `dist` con cualquier servidor estático. Por ejemplo:
