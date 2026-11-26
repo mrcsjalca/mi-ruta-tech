@@ -22,6 +22,8 @@ La dirección de producto para enlaces, recomendaciones, recordatorios, widgets 
 
 La sección de ofertas incluye un mapa de oportunidad con encaje, tiempo estimado y rangos salariales orientativos por nivel.
 
+También permite guardar un enlace de oferta para dejarlo preparado para la futura recuperación desde backend, y configurar una meta salarial personal para medir distancia hasta el siguiente tramo.
+
 ## Ejecutar
 
 Sirve la carpeta `dist` con cualquier servidor estático. Por ejemplo:

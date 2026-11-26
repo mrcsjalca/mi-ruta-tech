@@ -74,6 +74,8 @@ Como referencia inicial para backend en España, la guía TIC de Adecco 2026 sit
 
 La motivación debe centrarse en desbloqueos verificables: “te faltan dos evidencias y una misión de testing para poder presentarte a este tipo de oferta”, no en prometer que un curso equivale automáticamente a un sueldo.
 
+La meta salarial personal debe funcionar como una brújula, no como una promesa: la interfaz muestra la distancia hasta el objetivo y qué habilidades/evidencias acercan al siguiente tramo.
+
 Fuentes de referencia consultadas:
 
 - [Adecco — Guías Salariales 2026](https://www.adecco.com/-/jssmedia/project/adecco/adecco-es/guia-salarial/pdf/GGSS-2026-COMPLETA_ES-.pdf)

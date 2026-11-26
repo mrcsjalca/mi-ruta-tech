@@ -38,6 +38,16 @@ function mountCoach() {
   renderRecommendations();
 }
 
+function mountOfferLinkInput() {
+  const panel = $('.offer-input-panel');
+  if (!panel || $('#offer-url')) return;
+  const block = document.createElement('div');
+  block.className = 'offer-link-block';
+  block.innerHTML = '<label for="offer-url">También puedes guardar un enlace <span>LinkedIn, InfoJobs u otro portal</span></label><div class="offer-link-row"><input id="offer-url" type="url" placeholder="https://www.linkedin.com/jobs/view/..." /><button class="secondary-button" data-action="save-offer-link">Guardar enlace</button></div><small>Si el portal requiere sesión, pega el texto de la oferta como alternativa. La extracción directa llegará con el backend.</small>';
+  const textArea = $('#offer-text');
+  panel.insertBefore(block, textArea);
+}
+
 function renderRecommendations() {
   const list = $('#recommendation-list');
   if (!list) return;
@@ -82,7 +92,10 @@ function renderOpportunitySnapshot(text) {
     $('#offer-results').appendChild(card);
   }
   const snapshot = domain.getOpportunitySnapshot(text, state, 240);
-  card.innerHTML = `<div class="opportunity-head"><div><p class="eyebrow">MAPA DE OPORTUNIDAD</p><h2>Qué puede desbloquear esta oferta</h2><p>Una lectura orientativa para convertir la brecha en un plan. No es una promesa salarial ni una garantía de empleo.</p></div><div class="fit-score"><strong>${snapshot.fit}%</strong><span>encaje estimado</span></div></div><div class="opportunity-metrics"><div class="opportunity-metric"><span class="metric-icon money">€</span><div><strong>${snapshot.salary.junior}</strong><small>entrada orientativa</small></div></div><div class="opportunity-metric"><span class="metric-icon time">◷</span><div><strong>${snapshot.weeks} semanas</strong><small>a 4 h/semana para cerrar brechas</small></div></div><div class="opportunity-metric"><span class="metric-icon gap">◎</span><div><strong>${snapshot.gaps} brechas</strong><small>que merece la pena priorizar</small></div></div></div><div class="career-ladder">${snapshot.ladder.map((step, index) => `<div class="ladder-step ${index === 0 ? 'active' : ''}"><span>${step.label}</span><strong>${step.range}</strong><small>${step.note}</small></div>`).join('')}</div><div class="opportunity-foot"><span>Estimación: ${snapshot.assumptions}</span><a href="https://www.adecco.com/-/jssmedia/project/adecco/adecco-es/guia-salarial/pdf/GGSS-2026-COMPLETA_ES-.pdf" target="_blank" rel="noreferrer">Ver referencia salarial ↗</a></div>`;
+  const targetSalary = Number(localStorage.getItem('miruta-target-salary') || 35000);
+  const targetGap = Math.max(0, targetSalary - 37000);
+  const goalMessage = targetGap ? `Te separan ${(targetGap / 1000).toLocaleString('es-ES', { maximumFractionDigits: 0 })}k € de la meta inicial de ${targetSalary.toLocaleString('es-ES')} €.` : 'Tu meta está dentro del rango de entrada de esta ruta.';
+  card.innerHTML = `<div class="opportunity-head"><div><p class="eyebrow">MAPA DE OPORTUNIDAD</p><h2>Qué puede desbloquear esta oferta</h2><p>Una lectura orientativa para convertir la brecha en un plan. No es una promesa salarial ni una garantía de empleo.</p></div><div class="fit-score"><strong>${snapshot.fit}%</strong><span>encaje estimado</span></div></div><div class="opportunity-metrics"><div class="opportunity-metric"><span class="metric-icon money">€</span><div><strong>${snapshot.salary.junior}</strong><small>entrada orientativa</small></div></div><div class="opportunity-metric"><span class="metric-icon time">◷</span><div><strong>${snapshot.weeks} semanas</strong><small>a 4 h/semana para cerrar brechas</small></div></div><div class="opportunity-metric"><span class="metric-icon gap">◎</span><div><strong>${snapshot.gaps} brechas</strong><small>que merece la pena priorizar</small></div></div></div><div class="goal-row"><label>Tu meta bruta anual<select id="target-salary"><option value="30000" ${targetSalary === 30000 ? 'selected' : ''}>30.000 €</option><option value="35000" ${targetSalary === 35000 ? 'selected' : ''}>35.000 €</option><option value="40000" ${targetSalary === 40000 ? 'selected' : ''}>40.000 €</option><option value="50000" ${targetSalary === 50000 ? 'selected' : ''}>50.000 €</option><option value="65000" ${targetSalary === 65000 ? 'selected' : ''}>65.000 €</option></select></label><span>${goalMessage}</span></div><div class="career-ladder">${snapshot.ladder.map((step, index) => `<div class="ladder-step ${index === 0 ? 'active' : ''}"><span>${step.label}</span><strong>${step.range}</strong><small>${step.note}</small></div>`).join('')}</div><div class="opportunity-foot"><span>Estimación: ${snapshot.assumptions}</span><a href="https://www.adecco.com/-/jssmedia/project/adecco/adecco-es/guia-salarial/pdf/GGSS-2026-COMPLETA_ES-.pdf" target="_blank" rel="noreferrer">Ver referencia salarial ↗</a></div>`;
 }
 
 function toast(message) {
@@ -132,15 +145,33 @@ document.addEventListener('click', (event) => {
     state.offers.push({ title: firstLine.trim().slice(0, 34), company: 'Fuente pegada', source: state.currentOffer.source, createdAt: new Date().toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' }) });
     domain.saveProgress(state); renderSavedOffers(); toast('Oferta guardada con su fuente y fecha.');
   }
+  if (action === 'save-offer-link') {
+    const input = $('#offer-url');
+    try {
+      const url = new URL(input.value.trim());
+      if (!/^https?:$/.test(url.protocol)) throw new Error('protocol');
+      state.offers = state.offers || [];
+      state.offers.push({ title: 'Oferta enlazada', company: url.hostname.replace(/^www\./, ''), source: 'Enlace guardado', sourceUrl: url.href, createdAt: new Date().toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' }) });
+      domain.saveProgress(state); renderSavedOffers(); input.value = ''; toast('Enlace guardado. Pega el texto si el portal requiere sesión.');
+    } catch (_) { toast('Introduce un enlace válido que empiece por https://'); }
+  }
   if (action === 'export-data') { const blob = new Blob([JSON.stringify(domain.makeExport(state), null, 2)], { type: 'application/json' }); const link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = 'mi-ruta-tech-progreso.json'; link.click(); URL.revokeObjectURL(link.href); toast('Progreso exportado.'); }
   if (action === 'import-data') { $('#import-file').click(); }
   if (event.target.closest('.toggle')) { event.target.closest('.toggle').classList.toggle('on'); toast('Preferencia actualizada.'); }
   if (event.target.closest('[data-recommendation]')) { showView('proyecto'); }
 });
 
+document.addEventListener('change', (event) => {
+  if (!event.target.matches('#target-salary')) return;
+  localStorage.setItem('miruta-target-salary', event.target.value);
+  if (state.currentOffer) renderOpportunitySnapshot(state.currentOffer.text);
+  toast('Meta salarial actualizada.');
+});
+
 applyProjectName();
 mountThemeToggle();
 mountCoach();
+mountOfferLinkInput();
 renderMissions();
 renderEvidence();
 renderSavedOffers();
