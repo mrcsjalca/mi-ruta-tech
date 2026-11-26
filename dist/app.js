@@ -250,3 +250,7 @@ $('#import-file').addEventListener('change', async (event) => {
     event.target.value = '';
   }
 });
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}

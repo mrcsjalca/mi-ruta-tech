@@ -1,0 +1,11 @@
+{
+  "name": "Mi Ruta Tech",
+  "short_name": "Mi Ruta Tech",
+  "description": "Un copiloto de carrera tech para aprender construyendo.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#101928",
+  "lang": "es",
+  "categories": ["education", "productivity"]
+}

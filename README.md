@@ -13,6 +13,7 @@ Prototipo web de un copiloto de carrera tech: convierte objetivos profesionales 
 - Mapa de oportunidad: encaje, brechas, tiempo estimado y rangos salariales orientativos.
 - Coach de ruta con recomendaciones explicables.
 - Modo oscuro, animaciones y persistencia local.
+- PWA instalable con shell offline básico para sesiones sin conexión.
 
 ## Ejecutar
 

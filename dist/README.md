@@ -28,6 +28,8 @@ El widget de foco ofrece bloques de 15, 30 o 45 minutos y registra la constancia
 
 La bandeja `Ahora / Después / Más adelante` ayuda a priorizar sin convertir cada recomendación en una urgencia.
 
+La demo incluye un `manifest.webmanifest` y un service worker para poder instalarla como PWA y abrir el shell principal sin conexión.
+
 ## Ejecutar
 
 Sirve la carpeta `dist` con cualquier servidor estático. Por ejemplo:
