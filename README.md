@@ -1,5 +1,7 @@
 # Mi Ruta Tech
 
+Repositorio: https://github.com/mrcsjalca/mi-ruta-tech
+
 Prototipo web de un copiloto de carrera tech: convierte objetivos profesionales en misiones, evidencias, preparación de entrevistas y análisis de ofertas.
 
 ## Incluye
@@ -25,5 +27,7 @@ npx serve dist
 ```text
 node --test tests/domain.test.js
 ```
+
+GitHub Actions ejecuta además la comprobación de sintaxis y los tests en cada `push` y pull request hacia `master`.
 
 La lectura real de enlaces de LinkedIn y una IA remota requieren backend; la estrategia está documentada en [`docs/product-roadmap.md`](docs/product-roadmap.md).
