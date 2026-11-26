@@ -48,7 +48,7 @@ La app puede recordar misiones, sesiones de entrevista y revisión semanal, siem
 
 Orden recomendado:
 
-1. widgets dentro de la propia web: siguiente misión, progreso, brecha principal y bloques de foco de 15/30/45 minutos;
+1. widgets dentro de la propia web: siguiente misión, progreso, brecha principal, bloques de foco de 15/30/45 minutos y bandeja Ahora/Después/Más adelante;
 2. modo oscuro, color de acento y animaciones sutiles con respeto a `prefers-reduced-motion`;
 3. widgets nativos de iOS y Android cuando exista la app móvil;
 4. notificaciones locales y, más adelante, sincronización con cuenta.

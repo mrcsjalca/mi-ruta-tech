@@ -26,6 +26,8 @@ También permite guardar un enlace de oferta para dejarlo preparado para la futu
 
 El widget de foco ofrece bloques de 15, 30 o 45 minutos y registra la constancia local para que el siguiente paso sea visible y alcanzable.
 
+La bandeja `Ahora / Después / Más adelante` ayuda a priorizar sin convertir cada recomendación en una urgencia.
+
 ## Ejecutar
 
 Sirve la carpeta `dist` con cualquier servidor estático. Por ejemplo:

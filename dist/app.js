@@ -71,6 +71,16 @@ function mountFocusWidget() {
   renderFocusWidget();
 }
 
+function mountDecisionBoard() {
+  const home = $('#view-hoy');
+  if (!home || $('#decision-board')) return;
+  const board = document.createElement('section');
+  board.id = 'decision-board';
+  board.className = 'panel decision-board';
+  board.innerHTML = '<div class="panel-heading"><div><p class="eyebrow">ORDENAR SIN AGOBIO</p><h3>Ahora, después y más adelante</h3></div><span class="coach-badge">DECISIÓN EXPLICABLE</span></div><p class="decision-intro">No todo lo importante es urgente. Esta bandeja protege tu tiempo y evita que una lista enorme te quite las ganas.</p><div class="decision-lanes"><article class="decision-lane now"><span class="lane-label">AHORA</span><strong>Cierra el health check</strong><small>35 min · desbloquea una evidencia para 3 ofertas guardadas</small><button type="button" data-action="decision-now">Ir a la misión ↗</button></article><article class="decision-lane next"><span class="lane-label">DESPUÉS</span><strong>Testing de respuestas degradadas</strong><small>30 min · refuerza una brecha que aparece en tu ruta</small><button type="button" data-action="decision-next">Añadir a la cola</button></article><article class="decision-lane later"><span class="lane-label">MÁS ADELANTE</span><strong>Explorar servicios cloud</strong><small>90 min · interesante, pero no es el cuello de botella de hoy</small><button type="button" data-action="decision-later">Dejar aparcado</button></article></div>';
+  home.appendChild(board);
+}
+
 function mountOfferLinkInput() {
   const panel = $('.offer-input-panel');
   if (!panel || $('#offer-url')) return;
@@ -195,6 +205,9 @@ document.addEventListener('click', (event) => {
     renderFocusWidget();
     toast(next ? 'Bloque registrado. Tu constancia también cuenta.' : 'Nuevo bloque preparado.');
   }
+  if (action === 'decision-now') { showView('proyecto'); toast('Misión enfocada: health check.'); }
+  if (action === 'decision-next') { toast('Añadido a tu siguiente cola de aprendizaje.'); }
+  if (action === 'decision-later') { toast('Aparcado sin perderlo de vista.'); }
   if (action === 'export-data') { const blob = new Blob([JSON.stringify(domain.makeExport(state), null, 2)], { type: 'application/json' }); const link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = 'mi-ruta-tech-progreso.json'; link.click(); URL.revokeObjectURL(link.href); toast('Progreso exportado.'); }
   if (action === 'import-data') { $('#import-file').click(); }
   if (event.target.closest('.toggle')) { event.target.closest('.toggle').classList.toggle('on'); toast('Preferencia actualizada.'); }
@@ -212,6 +225,7 @@ applyProjectName();
 mountThemeToggle();
 mountCoach();
 mountFocusWidget();
+mountDecisionBoard();
 mountOfferLinkInput();
 renderMissions();
 renderEvidence();
