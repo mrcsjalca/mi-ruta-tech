@@ -23,11 +23,11 @@ test('extrae solo competencias presentes en la oferta', () => {
   assert.deepEqual(JSON.parse(JSON.stringify(result.map((item) => item.name))), ['Servicios cloud', 'Git', 'Observabilidad']);
 });
 
-test('usa un conjunto mínimo cuando no reconoce términos', () => {
+test('evita atribuir competencias ausentes', () => {
   const domain = loadDomain();
   const result = domain.extractCompetencies('Puesto de entrada en un equipo pequeño.');
-  assert.equal(result.length, 3);
-  assert.equal(result[0].name, 'Kotlin');
+  assert.equal(result.length, 0);
+  assert.equal(domain.extractCompetencies('Marketing digital y estrategia').length, 0);
 });
 
 test('rechaza un progreso con esquema incompatible', () => {

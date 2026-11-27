@@ -48,8 +48,8 @@
 
   function extractCompetencies(text) {
     const normalised = normalise(text);
-    const matched = competencyCatalog.filter((item) => item.keywords.some((keyword) => normalised.includes(normalise(keyword))));
-    return matched.length ? matched : competencyCatalog.slice(0, 3);
+    const words = ' ' + normalised.replace(/[^a-z0-9]+/g, ' ').trim() + ' ';
+    return competencyCatalog.filter(item => item.keywords.some(keyword => words.includes(' ' + normalise(keyword) + ' ')));
   }
 
   function validateProgress(candidate) {
@@ -121,7 +121,7 @@
     const weeklyHours = Math.max(1, minutesPerWeek / 60);
     const weeks = Math.max(3, Math.ceil((gaps.length * 6 + 12) / weeklyHours));
     return {
-      fit: Math.max(18, Math.round(((competencies.length - gaps.length * 0.55) / competencies.length) * 100)),
+      fit: competencies.length ? Math.round((1 - gaps.length * 0.55 / competencies.length) * 100) : null,
       gaps: gaps.length,
       weeks,
       salary: {

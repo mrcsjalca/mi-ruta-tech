@@ -107,6 +107,15 @@ function showView(view) {
 }
 
 function renderMissions() {
+  const completed = state.missions.filter(Boolean).length;
+  const total = missionData.length;
+  const percent = Math.round(100 * completed / total);
+  $('.project-progress strong').textContent = $('.stat-card strong').textContent = percent + '%';
+  $('.project-progress span').textContent = completed + ' de ' + total + ' misiones';
+  $('.project-progress i').style.width = percent + '%';
+  $('.progress-ring b').textContent = completed + '/' + total;
+  $('.ring-fill').style.strokeDasharray = percent + ' 100';
+  renderRecommendations();
   $('#mission-list').innerHTML = missionData.map((mission, index) => {
     const done = state.missions[index];
     const current = !done && state.missions.slice(0, index).every(Boolean);
@@ -114,16 +123,24 @@ function renderMissions() {
   }).join('');
 }
 
+function safeText(value) {
+  const span = document.createElement("span");
+  span.textContent = String(value ?? "");
+  return span.innerHTML;
+}
+
 function renderEvidence() {
   const evidence = state.evidence || [];
   $('#evidence-count').textContent = evidence.length;
-  $('#evidence-list').innerHTML = evidence.length ? evidence.slice().reverse().map((item) => `<div class="evidence-item"><span class="evidence-file">${item.type === 'Código' ? '▤' : '⌁'}</span><div><strong>${item.title}</strong><small>${item.type} · ${item.createdAt}</small></div></div>`).join('') : '<p class="empty-state">Todavía no hay evidencias guardadas.</p>';
+  $('.stat-card:nth-child(2) strong').textContent = evidence.length;
+  $('.stat-card:nth-child(2) .stat-trend').textContent = 'En tu proyecto';
+  $('#evidence-list').innerHTML = evidence.length ? evidence.slice().reverse().map((item) => `<div class="evidence-item"><span class="evidence-file">${item.type === 'Código' ? '▤' : '⌁'}</span><div><strong>${safeText(item.title)}</strong><small>${safeText(item.type)} · ${safeText(item.createdAt)}</small></div></div>`).join('') : '<p class="empty-state">Todavía no hay evidencias guardadas.</p>';
 }
 
 function renderSavedOffers() {
   const offers = state.offers || [];
   $('#saved-offers-count').textContent = offers.length;
-  $('#saved-offer-list').innerHTML = offers.length ? offers.slice().reverse().map((offer, index) => `<div class="saved-offer ${index === 0 ? 'active' : ''}"><div class="company-logo ${index % 2 === 0 ? 'blue' : 'orange'}">${(offer.company || 'O').slice(0, 1).toUpperCase()}</div><div><strong>${offer.title}</strong><small>${offer.company || 'Fuente pegada'} · ${offer.createdAt}</small></div><span>›</span></div>`).join('') : '<p class="empty-state">Aún no has guardado ninguna oferta.</p>';
+  $('#saved-offer-list').innerHTML = offers.length ? offers.slice().reverse().map((offer, index) => `<div class="saved-offer ${index === 0 ? 'active' : ''}"><div class="company-logo ${index % 2 === 0 ? 'blue' : 'orange'}">${safeText((offer.company || 'O').slice(0, 1).toUpperCase())}</div><div><strong>${safeText(offer.title)}</strong><small>${safeText(offer.company || 'Fuente pegada')} · ${safeText(offer.createdAt)}</small></div><span>›</span></div>`).join('') : '<p class="empty-state">Aún no has guardado ninguna oferta.</p>';
 }
 
 function renderOpportunitySnapshot(text) {
@@ -154,8 +171,32 @@ function analyzeOffer() {
   const text = $('#offer-text').value.trim();
   if (text.length < 30) { toast('Añade un poco más de texto para extraer competencias.'); return; }
   const competencyData = domain.extractCompetencies(text);
+  if (!competencyData.length) {
+    $('#offer-results').classList.add('hidden');
+    state.currentOffer = null;
+    toast('Sin competencias reconocidas. Prueba a incluir los requisitos del puesto.');
+    return;
+  }
   $('#competency-grid').innerHTML = competencyData.map(({ name, copy, type, label }) => `<article class="competency"><div class="competency-head"><h3>${name}</h3><span class="match ${type}">${label}</span></div><p>${copy}</p><label class="competency-check"><input type="checkbox" ${type === 'strong' ? 'checked' : ''} /> Confirmar en mi ruta</label></article>`).join('');
   renderOpportunitySnapshot(text);
+  const practices = {
+    Docker: 'Crea un contenedor para tu API. Guarda el comando con el que otra persona puede arrancarla.',
+    PostgreSQL: 'Modela una tabla de incidencias y escribe una consulta que agrupe los fallos por servicio.',
+    Testing: 'Simula una respuesta degradada del servicio. Guarda una prueba que detecte ese fallo.',
+    Git: 'Abre una rama para una mejora pequeña. Documenta en el commit cómo la comprobaste.',
+    'Servicios cloud': 'Dibuja cómo desplegarías la API, dónde guardarías los datos y cómo consultarías los logs.'
+  };
+  $$('#competency-grid .competency').forEach((card, index) => {
+    const practice = practices[competencyData[index].name];
+    if (!practice) return;
+    const details = document.createElement('details');
+    const summary = document.createElement('summary');
+    summary.textContent = 'Practicar en mi proyecto';
+    const description = document.createElement('p');
+    description.textContent = practice;
+    details.append(summary, description);
+    card.append(details);
+  });
   $('#offer-results').classList.remove('hidden');
   state.currentOffer = { text, source: 'Texto pegado', analyzedAt: new Date().toISOString() };
   toast('Análisis listo. Revisa las competencias antes de guardarlo.');
@@ -163,6 +204,12 @@ function analyzeOffer() {
 }
 
 document.addEventListener('click', (event) => {
+  const preset = event.target.closest('[data-focus-min]');
+  if (preset) {
+    localStorage.setItem('miruta-focus-target', preset.dataset.focusMin);
+    renderFocusWidget();
+    return;
+  }
   const nav = event.target.closest('[data-view]'); if (nav) { showView(nav.dataset.view); return; }
   const mission = event.target.closest('[data-mission]');
   if (mission) { const index = Number(mission.dataset.mission); state.missions[index] = !state.missions[index]; domain.saveProgress(state); renderMissions(); toast(state.missions[index] ? 'Misión completada. Guarda una evidencia para fijar el aprendizaje.' : 'Misión reabierta.'); return; }
@@ -222,6 +269,9 @@ document.addEventListener('change', (event) => {
 });
 
 applyProjectName();
+$('.welcome-row .eyebrow').textContent = new Intl.DateTimeFormat('es-ES', {
+  weekday: 'long', day: 'numeric', month: 'long'
+}).format(new Date()).toLocaleUpperCase('es-ES');
 mountThemeToggle();
 mountCoach();
 mountFocusWidget();
