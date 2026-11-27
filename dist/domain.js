@@ -109,9 +109,6 @@
     if (!(progress.evidence || []).length || (progress.evidence || []).length < 4) {
       recommendations.push({ title: 'Guarda una evidencia', type: 'Proyecto', reason: 'Una nota breve convierte lo que haces en algo que podrás enseñar en una entrevista.' });
     }
-    if (!progress.interviewAnswer) {
-      recommendations.push({ title: 'Esboza una respuesta', type: 'Entrevista', reason: 'Ya tienes contexto de proyecto suficiente para practicar una historia real.' });
-    }
     const savedOffers = progress.offers || [];
     const gapsBySkill = new Map();
     for (const offer of savedOffers) {
@@ -129,6 +126,9 @@
         reason: `Aparece como brecha en ${repeatedGap[1]} oferta(s) guardada(s). Empieza con ${resource.course[0]} y aplica lo aprendido: ${resource.project}`,
         resourceUrl: resource.course[1]
       });
+    }
+    if (!progress.interviewAnswer) {
+      recommendations.push({ title: 'Esboza una respuesta', type: 'Entrevista', reason: 'Ya tienes contexto de proyecto suficiente para practicar una historia real.' });
     }
     return recommendations.slice(0, 3);
   }
