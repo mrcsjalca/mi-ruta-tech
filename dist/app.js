@@ -77,8 +77,26 @@ function mountDecisionBoard() {
   const board = document.createElement('section');
   board.id = 'decision-board';
   board.className = 'panel decision-board';
-  board.innerHTML = '<div class="panel-heading"><div><p class="eyebrow">ORDENAR SIN AGOBIO</p><h3>Ahora, después y más adelante</h3></div><span class="coach-badge">DECISIÓN EXPLICABLE</span></div><p class="decision-intro">No todo lo importante es urgente. Esta bandeja protege tu tiempo y evita que una lista enorme te quite las ganas.</p><div class="decision-lanes"><article class="decision-lane now"><span class="lane-label">AHORA</span><strong>Cierra el health check</strong><small>35 min · desbloquea una evidencia para 3 ofertas guardadas</small><button type="button" data-action="decision-now">Ir a la misión ↗</button></article><article class="decision-lane next"><span class="lane-label">DESPUÉS</span><strong>Testing de respuestas degradadas</strong><small>30 min · refuerza una brecha que aparece en tu ruta</small><button type="button" data-action="decision-next">Añadir a la cola</button></article><article class="decision-lane later"><span class="lane-label">MÁS ADELANTE</span><strong>Explorar servicios cloud</strong><small>90 min · interesante, pero no es el cuello de botella de hoy</small><button type="button" data-action="decision-later">Dejar aparcado</button></article></div>';
+  board.innerHTML = '<div class="panel-heading"><div><p class="eyebrow">ORDENAR SIN AGOBIO</p><h3>Ahora, después y más adelante</h3></div><span class="coach-badge">SEGÚN TU PROGRESO</span></div><p class="decision-intro">Elige un siguiente paso realista y conserva el resto para cuando tengas tiempo.</p><div class="decision-lanes"><article class="decision-lane now"><span class="lane-label">AHORA</span><strong id="decision-current-title"></strong><small id="decision-current-copy"></small><button type="button" data-action="decision-now">Ir a la misión ↗</button></article><article class="decision-lane next"><span class="lane-label">DESPUÉS</span><strong>Añade una práctica o brecha</strong><small>Guárdala en tu cola local para retomarla otro día.</small><button type="button" data-action="decision-next">Añadir a la cola</button></article><article class="decision-lane later"><span class="lane-label">MÁS ADELANTE</span><strong>Explorar otra tecnología</strong><small>Guarda una idea sin cambiar tu prioridad actual.</small><button type="button" data-action="decision-later">Dejar aparcado</button></article></div><div id="saved-plan-list" class="saved-plan-list"></div>';
   home.appendChild(board);
+  renderDecisionBoard();
+  renderSavedPlan();
+}
+
+function renderDecisionBoard() {
+  const next = missionData.find((mission, index) => !state.missions[index]) || missionData[0];
+  $('#decision-current-title').textContent = next.title;
+  const offers = (state.offers || []).filter(offer => offer.description).length;
+  $('#decision-current-copy').textContent = next.duration + ' min · siguiente misión de tu proyecto' + (offers ? ' · conecta con ' + offers + ' ofertas analizadas' : '');
+}
+
+function renderSavedPlan() {
+  const panel = $('#saved-plan-list');
+  if (!panel) return;
+  const queue = JSON.parse(localStorage.getItem('miruta-learning-queue') || '[]');
+  const later = JSON.parse(localStorage.getItem('miruta-learning-later') || '[]');
+  const items = queue.map(item => ({item, lane:'Después'})).concat(later.map(item => ({item, lane:'Aparcado'})));
+  panel.innerHTML = items.length ? '<h4>Tu lista para retomar</h4>' + items.map(({item, lane}, index) => '<div class="saved-plan-item"><div><small>' + lane + '</small><strong>' + safeText(item.title) + '</strong></div><button type="button" data-resume-plan="' + index + '">Retomar</button><button type="button" aria-label="Quitar idea" data-remove-plan="' + index + '">×</button></div>').join('') : '<p class="saved-plan-empty">Tu lista está despejada. Añade una idea para otro momento.</p>';
 }
 
 function mountOfferLinkInput() {
@@ -310,13 +328,38 @@ document.addEventListener('click', (event) => {
   if (action === 'decision-now') { showView('proyecto'); toast('Misión enfocada: health check.'); }
   if (action === 'decision-next') {
     const queue = JSON.parse(localStorage.getItem('miruta-learning-queue') || '[]');
-    queue.push({ title: 'Testing de respuestas degradadas', addedAt: new Date().toISOString() });
+    const pending = missionData.find((mission,index) => !state.missions[index]);
+    queue.push({ title: pending ? 'Practicar: ' + pending.title : 'Revisar evidencias del proyecto', addedAt: new Date().toISOString() });
     localStorage.setItem('miruta-learning-queue', JSON.stringify(queue.slice(-10)));
+    renderSavedPlan();
     toast('Guardado en tu cola para después.');
   }
   if (action === 'decision-later') {
-    localStorage.setItem('miruta-learning-later', JSON.stringify({ title: 'Explorar servicios cloud', addedAt: new Date().toISOString() }));
+    const later = JSON.parse(localStorage.getItem('miruta-learning-later') || '[]');
+    later.push({ title: 'Explorar una tecnología nueva', addedAt: new Date().toISOString() });
+    localStorage.setItem('miruta-learning-later', JSON.stringify(later.slice(-10)));
+    renderSavedPlan();
     toast('Aparcado. Lo tendrás disponible cuando toque.');
+  }
+  const removePlan = event.target.closest('[data-remove-plan]');
+  if (removePlan) {
+    const index = Number(removePlan.dataset.removePlan);
+    const queue = JSON.parse(localStorage.getItem('miruta-learning-queue') || '[]');
+    const later = JSON.parse(localStorage.getItem('miruta-learning-later') || '[]');
+    if (index < queue.length) queue.splice(index, 1); else later.splice(index - queue.length, 1);
+    localStorage.setItem('miruta-learning-queue', JSON.stringify(queue));
+    localStorage.setItem('miruta-learning-later', JSON.stringify(later));
+    renderSavedPlan();
+    toast('Idea quitada de tu lista.');
+  }
+  const resumePlan = event.target.closest('[data-resume-plan]');
+  if (resumePlan) {
+    const index = Number(resumePlan.dataset.resumePlan);
+    const queue = JSON.parse(localStorage.getItem('miruta-learning-queue') || '[]');
+    const later = JSON.parse(localStorage.getItem('miruta-learning-later') || '[]');
+    const item = index < queue.length ? queue[index] : later[index - queue.length];
+    const mission = item && missionData.find(entry => item.title.includes(entry.title));
+    if (item) { showView(mission ? 'proyecto' : 'oferta'); toast(mission ? 'Retoma ' + mission.title + ' en tu proyecto.' : 'Retoma: ' + item.title); }
   }
   if (action === 'export-data') { const blob = new Blob([JSON.stringify(domain.makeExport(state), null, 2)], { type: 'application/json' }); const link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = 'mi-ruta-tech-progreso.json'; link.click(); URL.revokeObjectURL(link.href); toast('Progreso exportado.'); }
   if (action === 'import-data') { $('#import-file').click(); }
@@ -377,6 +420,7 @@ mountThemeToggle();
 mountCoach();
 mountFocusWidget();
 mountDecisionBoard();
+window.addEventListener('storage', renderSavedPlan);
 mountOfferLinkInput();
 const initialView = location.hash.slice(1);
 if (['hoy','proyecto','entrevista','oferta','perfil'].includes(initialView)) showView(initialView);
