@@ -99,10 +99,23 @@ function renderRecommendations() {
 
 function showView(view) {
   state.view = view;
-  $$('.view').forEach((el) => el.classList.toggle('active-view', el.id === `view-${view}`));
-  $$('.nav-item').forEach((el) => el.classList.toggle('active', el.dataset.view === view));
+  $$('.view').forEach((el) => {
+    const active = el.id === `view-${view}`;
+    el.classList.toggle('active-view', active);
+    el.setAttribute('aria-hidden', String(!active));
+    if (active) {
+      el.classList.remove('view-enter');
+      requestAnimationFrame(() => el.classList.add('view-enter'));
+    }
+  });
+  $$('.nav-item').forEach((el) => {
+    const active = el.dataset.view === view;
+    el.classList.toggle('active', active);
+    el.setAttribute('aria-current', active ? 'page' : 'false');
+  });
   const labels = { hoy: 'Hoy', proyecto: PROJECT_NAME, entrevista: 'Entrevista', oferta: 'Analizar oferta', perfil: 'Perfil' };
   $('#breadcrumb-current').textContent = labels[view];
+  history.replaceState(null, '', `#${view}`);
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
@@ -300,7 +313,15 @@ document.addEventListener('click', (event) => {
   if (action === 'export-data') { const blob = new Blob([JSON.stringify(domain.makeExport(state), null, 2)], { type: 'application/json' }); const link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = 'mi-ruta-tech-progreso.json'; link.click(); URL.revokeObjectURL(link.href); toast('Progreso exportado.'); }
   if (action === 'import-data') { $('#import-file').click(); }
   if (event.target.closest('.toggle')) { event.target.closest('.toggle').classList.toggle('on'); toast('Preferencia actualizada.'); }
-  if (event.target.closest('[data-recommendation]')) { showView('proyecto'); }
+  const recommendation = event.target.closest('[data-recommendation]');
+  if (recommendation) {
+    const item = domain.getDailyRecommendations(state, 45)[Number(recommendation.dataset.recommendation)];
+    if (!item) return;
+    const view = item.type === 'Entrevista' ? 'entrevista' : 'proyecto';
+    localStorage.setItem('miruta-next-action', JSON.stringify({ title: item.title, type: item.type, reason: item.reason }));
+    showView(view);
+    toast(`${item.title}. ${item.reason}`);
+  }
 });
 
 async function analyzeOfferLink() {
@@ -348,6 +369,8 @@ mountCoach();
 mountFocusWidget();
 mountDecisionBoard();
 mountOfferLinkInput();
+const initialView = location.hash.slice(1);
+if (['hoy','proyecto','entrevista','oferta','perfil'].includes(initialView)) showView(initialView);
 renderMissions();
 renderEvidence();
 renderSavedOffers();
