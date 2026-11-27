@@ -112,6 +112,24 @@
     if (!progress.interviewAnswer) {
       recommendations.push({ title: 'Esboza una respuesta', type: 'Entrevista', reason: 'Ya tienes contexto de proyecto suficiente para practicar una historia real.' });
     }
+    const savedOffers = progress.offers || [];
+    const gapsBySkill = new Map();
+    for (const offer of savedOffers) {
+      if (!offer.description) continue;
+      for (const item of extractCompetencies(offer.description)) {
+        if (item.type !== 'strong') gapsBySkill.set(item.name, (gapsBySkill.get(item.name) || 0) + 1);
+      }
+    }
+    const repeatedGap = [...gapsBySkill.entries()].sort((a, b) => b[1] - a[1])[0];
+    if (repeatedGap && learningPaths[repeatedGap[0]]) {
+      const resource = learningPaths[repeatedGap[0]];
+      recommendations.push({
+        title: `Refuerza ${repeatedGap[0]}`,
+        type: 'Curso + proyecto',
+        reason: `Aparece como brecha en ${repeatedGap[1]} oferta(s) guardada(s). Empieza con ${resource.course[0]} y aplica lo aprendido: ${resource.project}`,
+        resourceUrl: resource.course[1]
+      });
+    }
     return recommendations.slice(0, 3);
   }
 

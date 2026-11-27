@@ -94,7 +94,7 @@ function mountOfferLinkInput() {
 function renderRecommendations() {
   const list = $('#recommendation-list');
   if (!list) return;
-  list.innerHTML = domain.getDailyRecommendations(state, 45).map((item, index) => `<button class="recommendation" data-recommendation="${index}"><span class="recommendation-type">${item.type}</span><strong>${item.title}</strong><small>${item.reason}</small><span class="recommendation-arrow">↗</span></button>`).join('');
+  list.innerHTML = domain.getDailyRecommendations(state, 45).map((item, index) => `<button class="recommendation" data-recommendation="${index}" data-resource-url="${safeText(item.resourceUrl || '')}"><span class="recommendation-type">${safeText(item.type)}</span><strong>${safeText(item.title)}</strong><small>${safeText(item.reason)}</small><span class="recommendation-arrow">↗</span></button>`).join('');
 }
 
 function showView(view) {
@@ -308,8 +308,16 @@ document.addEventListener('click', (event) => {
     toast(next ? 'Bloque registrado. Tu constancia también cuenta.' : 'Nuevo bloque preparado.');
   }
   if (action === 'decision-now') { showView('proyecto'); toast('Misión enfocada: health check.'); }
-  if (action === 'decision-next') { toast('Añadido a tu siguiente cola de aprendizaje.'); }
-  if (action === 'decision-later') { toast('Aparcado sin perderlo de vista.'); }
+  if (action === 'decision-next') {
+    const queue = JSON.parse(localStorage.getItem('miruta-learning-queue') || '[]');
+    queue.push({ title: 'Testing de respuestas degradadas', addedAt: new Date().toISOString() });
+    localStorage.setItem('miruta-learning-queue', JSON.stringify(queue.slice(-10)));
+    toast('Guardado en tu cola para después.');
+  }
+  if (action === 'decision-later') {
+    localStorage.setItem('miruta-learning-later', JSON.stringify({ title: 'Explorar servicios cloud', addedAt: new Date().toISOString() }));
+    toast('Aparcado. Lo tendrás disponible cuando toque.');
+  }
   if (action === 'export-data') { const blob = new Blob([JSON.stringify(domain.makeExport(state), null, 2)], { type: 'application/json' }); const link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = 'mi-ruta-tech-progreso.json'; link.click(); URL.revokeObjectURL(link.href); toast('Progreso exportado.'); }
   if (action === 'import-data') { $('#import-file').click(); }
   if (event.target.closest('.toggle')) { event.target.closest('.toggle').classList.toggle('on'); toast('Preferencia actualizada.'); }
@@ -317,6 +325,7 @@ document.addEventListener('click', (event) => {
   if (recommendation) {
     const item = domain.getDailyRecommendations(state, 45)[Number(recommendation.dataset.recommendation)];
     if (!item) return;
+    if (item.resourceUrl) window.open(item.resourceUrl, '_blank', 'noopener,noreferrer');
     const view = item.type === 'Entrevista' ? 'entrevista' : 'proyecto';
     localStorage.setItem('miruta-next-action', JSON.stringify({ title: item.title, type: item.type, reason: item.reason }));
     showView(view);
