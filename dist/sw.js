@@ -1,11 +1,14 @@
 const CACHE_PREFIX = 'mi-ruta-tech-' + self.registration.scope + '-';
-const CACHE_NAME = CACHE_PREFIX + 'v2';
+const CACHE_NAME = CACHE_PREFIX + 'v3';
 const APP_SHELL = [
   './',
   './index.html',
   './styles.css',
   './domain.js',
   './app.js',
+  './icon-192.png',
+  './icon-512.png',
+  './icon.svg',
   './manifest.webmanifest'
 ];
 
