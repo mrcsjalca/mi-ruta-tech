@@ -96,7 +96,9 @@ function renderSavedPlan() {
   const queue = JSON.parse(localStorage.getItem('miruta-learning-queue') || '[]');
   const later = JSON.parse(localStorage.getItem('miruta-learning-later') || '[]');
   const items = queue.map(item => ({item, lane:'Después'})).concat(later.map(item => ({item, lane:'Aparcado'})));
-  panel.innerHTML = items.length ? '<h4>Tu lista para retomar</h4>' + items.map(({item, lane}, index) => '<div class="saved-plan-item"><div><small>' + lane + '</small><strong>' + safeText(item.title) + '</strong></div><button type="button" data-resume-plan="' + index + '">Retomar</button><button type="button" aria-label="Quitar idea" data-remove-plan="' + index + '">×</button></div>').join('') : '<p class="saved-plan-empty">Tu lista está despejada. Añade una idea para otro momento.</p>';
+  panel.innerHTML = '<h4>Tu lista para retomar</h4>' +
+    (items.length ? items.map(({item, lane}, index) => '<div class="saved-plan-item"><div><small>' + lane + '</small><strong>' + safeText(item.title) + '</strong></div><button type="button" data-resume-plan="' + index + '">Retomar</button><button type="button" aria-label="Quitar idea" data-remove-plan="' + index + '">×</button></div>').join('') : '<p class="saved-plan-empty">Tu lista está despejada. Añade una idea para otro momento.</p>') +
+    '<form class="saved-plan-form" id="saved-plan-form"><label for="new-plan-title">Guardar una idea propia</label><div><input id="new-plan-title" maxlength="90" placeholder="Ej. aprender SQL con un mini proyecto" required /><button type="submit">Añadir</button></div></form>';
 }
 
 function mountOfferLinkInput() {
@@ -374,6 +376,19 @@ document.addEventListener('click', (event) => {
     showView(view);
     toast(`${item.title}. ${item.reason}`);
   }
+});
+
+document.addEventListener('submit', event => {
+  if (event.target.id !== 'saved-plan-form') return;
+  event.preventDefault();
+  const input = $('#new-plan-title');
+  const title = input.value.trim();
+  if (!title) return;
+  const queue = JSON.parse(localStorage.getItem('miruta-learning-queue') || '[]');
+  queue.push({ title, addedAt: new Date().toISOString() });
+  localStorage.setItem('miruta-learning-queue', JSON.stringify(queue.slice(-10)));
+  renderSavedPlan();
+  toast('Idea guardada para retomarla más adelante.');
 });
 
 async function analyzeOfferLink() {
