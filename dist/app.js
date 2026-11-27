@@ -140,7 +140,7 @@ function renderEvidence() {
 function renderSavedOffers() {
   const offers = state.offers || [];
   $('#saved-offers-count').textContent = offers.length;
-  $('#saved-offer-list').innerHTML = offers.length ? offers.slice().reverse().map((offer, index) => `<div class="saved-offer ${index === 0 ? 'active' : ''}"><div class="company-logo ${index % 2 === 0 ? 'blue' : 'orange'}">${safeText((offer.company || 'O').slice(0, 1).toUpperCase())}</div><div><strong>${safeText(offer.title)}</strong><small>${safeText(offer.company || 'Fuente pegada')} · ${safeText(offer.createdAt)}</small></div><span>›</span></div>`).join('') : '<p class="empty-state">Aún no has guardado ninguna oferta.</p>';
+  $('#saved-offer-list').innerHTML = offers.length ? offers.map((offer, index) => ({offer,index})).reverse().map(({offer,index}, displayIndex) => `<button type="button" class="saved-offer ${displayIndex === 0 ? 'active' : ''}" data-open-offer="${index}"><span class="company-logo ${displayIndex % 2 === 0 ? 'blue' : 'orange'}">${safeText((offer.company || 'O').slice(0, 1).toUpperCase())}</span><span class="saved-offer-copy"><strong>${safeText(offer.title)}</strong><small>${safeText(offer.company || 'Fuente pegada')} · ${safeText(offer.createdAt)}</small></span><span aria-hidden="true">›</span></button>`).join('') : '<p class="empty-state">Aún no has guardado ninguna oferta.</p>';
 }
 
 function renderOpportunitySnapshot(text) {
@@ -232,6 +232,18 @@ document.addEventListener('click', (event) => {
     return;
   }
   const nav = event.target.closest('[data-view]'); if (nav) { showView(nav.dataset.view); return; }
+  const savedOffer = event.target.closest('[data-open-offer]');
+  if (savedOffer) {
+    const offer = state.offers[Number(savedOffer.dataset.openOffer)];
+    if (!offer) return;
+    showView('oferta');
+    $('#offer-text').value = offer.description || '';
+    $('#offer-url').value = offer.sourceUrl || '';
+    state.pendingOfferUrl = offer.sourceUrl || '';
+    if (offer.description) analyzeOffer();
+    else toast('Oferta guardada sin descripción. Abre el enlace o pega su texto.');
+    return;
+  }
   const mission = event.target.closest('[data-mission]');
   if (mission) { const index = Number(mission.dataset.mission); state.missions[index] = !state.missions[index]; domain.saveProgress(state); renderMissions(); toast(state.missions[index] ? 'Misión completada. Guarda una evidencia para fijar el aprendizaje.' : 'Misión reabierta.'); return; }
   const action = event.target.closest('[data-action]')?.dataset.action;
