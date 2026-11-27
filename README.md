@@ -1,6 +1,8 @@
 # Mi Ruta Tech
 
-Repositorio: https://github.com/mrcsjalca/mi-ruta-tech
+[Abrir Mi Ruta Tech en el móvil](https://mrcsjalca.github.io/mi-ruta-tech/)
+
+La primera visita requiere conexión. Para volver desde la pantalla de inicio, utiliza la opción de instalación o de añadir a inicio de tu navegador. El progreso se guarda en ese dispositivo.
 
 Prototipo web de un copiloto de carrera tech: convierte objetivos profesionales en misiones, evidencias, preparación de entrevistas y análisis de ofertas.
 
