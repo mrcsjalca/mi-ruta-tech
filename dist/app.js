@@ -199,7 +199,12 @@ function analyzeOffer() {
     card.append(details);
   });
   $('#offer-results').classList.remove('hidden');
-  state.currentOffer = { text, source: 'Texto pegado', analyzedAt: new Date().toISOString() };
+  state.currentOffer = {
+    text,
+    source: state.pendingOfferUrl ? 'Oferta web' : 'Texto pegado',
+    sourceUrl: state.pendingOfferUrl || '',
+    analyzedAt: new Date().toISOString()
+  };
   toast('Análisis listo. Revisa las competencias antes de guardarlo.');
   setTimeout(() => $('#offer-results').scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
 }
@@ -249,8 +254,16 @@ document.addEventListener('click', (event) => {
     if (!state.currentOffer) { toast('Analiza una oferta antes de guardarla.'); return; }
     const firstLine = state.currentOffer.text.split(/[.!?\n]/).find((part) => part.trim()) || 'Oferta analizada';
     state.offers = state.offers || [];
-    state.offers.push({ title: firstLine.trim().slice(0, 34), company: 'Fuente pegada', source: state.currentOffer.source, createdAt: new Date().toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' }) });
-    domain.saveProgress(state); renderSavedOffers(); toast('Oferta guardada con su fuente y fecha.');
+    const savedOffer = {
+      title: firstLine.trim().slice(0, 34),
+      company: state.currentOffer.sourceUrl ? new URL(state.currentOffer.sourceUrl).hostname.replace(/^www\./, '') : 'Fuente pegada',
+      source: state.currentOffer.source,
+      sourceUrl: state.currentOffer.sourceUrl,
+      description: state.currentOffer.text,
+      createdAt: new Date().toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' })
+    };
+    state.offers.push(savedOffer);
+    domain.saveProgress(state); renderSavedOffers(); state.pendingOfferUrl = ''; toast('Oferta y enlace guardados.');
   }
   if (action === 'save-offer-link') {
     const input = $('#offer-url');
