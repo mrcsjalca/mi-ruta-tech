@@ -49,13 +49,16 @@ function renderFocusWidget() {
   const widget = $('#focus-widget');
   if (!widget) return;
   const focus = readFocusWidget();
+  const activeTask = localStorage.getItem('miruta-focus-task') || '';
   const percent = Math.min(100, Math.round((focus.done / focus.target) * 100));
   const complete = focus.done >= focus.target;
   widget.querySelector('.focus-progress-fill').style.width = `${percent}%`;
   widget.querySelector('.focus-progress-label').textContent = `${focus.done}/${focus.target} min`;
-  widget.querySelector('.focus-copy').textContent = complete
-    ? 'Bloque completado. Repite otro cuando quieras seguir sumando constancia.'
-    : 'Elige un bloque pequeño y conviértelo en una evidencia que puedas enseñar.';
+  widget.querySelector('.focus-copy').textContent = activeTask
+    ? 'En foco: ' + activeTask + (complete ? ' · bloque completado, puedes seguir cuando quieras.' : '')
+    : complete
+      ? 'Bloque completado. Repite otro cuando quieras seguir sumando constancia.'
+      : 'Elige un bloque pequeño y conviértelo en una evidencia que puedas enseñar.';
   widget.querySelector('[data-action="focus-log"]').textContent = complete ? 'Empezar otro bloque' : 'Registrar 15 min';
   widget.querySelectorAll('[data-focus-min]').forEach((button) => button.classList.toggle('selected', Number(button.dataset.focusMin) === focus.target));
 }
@@ -361,7 +364,19 @@ document.addEventListener('click', (event) => {
     const later = JSON.parse(localStorage.getItem('miruta-learning-later') || '[]');
     const item = index < queue.length ? queue[index] : later[index - queue.length];
     const mission = item && missionData.find(entry => item.title.includes(entry.title));
-    if (item) { showView(mission ? 'proyecto' : 'oferta'); toast(mission ? 'Retoma ' + mission.title + ' en tu proyecto.' : 'Retoma: ' + item.title); }
+    if (item) {
+      if (mission) {
+        showView('proyecto');
+        toast('Retoma ' + mission.title + ' en tu proyecto.');
+      } else {
+        localStorage.setItem('miruta-focus-task', item.title);
+        localStorage.setItem('miruta-focus-done', '0');
+        renderFocusWidget();
+        showView('hoy');
+        $('#focus-widget').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        toast('Sesión preparada: ' + item.title);
+      }
+    }
   }
   if (action === 'export-data') { const blob = new Blob([JSON.stringify(domain.makeExport(state), null, 2)], { type: 'application/json' }); const link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = 'mi-ruta-tech-progreso.json'; link.click(); URL.revokeObjectURL(link.href); toast('Progreso exportado.'); }
   if (action === 'import-data') { $('#import-file').click(); }
