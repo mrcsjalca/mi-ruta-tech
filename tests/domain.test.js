@@ -50,3 +50,10 @@ test('calcula una oportunidad con salario orientativo y tiempo de cierre', () =>
   assert.ok(snapshot.weeks >= 3);
   assert.ok(snapshot.gaps >= 1);
 });
+
+test('recomienda recursos según las brechas detectadas en la oferta', () => {
+  const domain = loadDomain();
+  const recommendations = domain.recommendLearning('Buscamos Docker, PostgreSQL y testing.');
+  assert.deepEqual(JSON.parse(JSON.stringify(recommendations.map(item => item.competency))), ['Docker', 'PostgreSQL', 'Testing']);
+  assert.ok(recommendations.every(item => item.course[1].startsWith('https://') && item.project));
+});

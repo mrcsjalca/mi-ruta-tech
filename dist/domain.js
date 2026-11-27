@@ -138,5 +138,23 @@
     };
   }
 
-  window.MiRutaDomain = { missions, extractCompetencies, readProgress, saveProgress, makeExport, importProgress, getDailyRecommendations, getOpportunitySnapshot };
+  const learningPaths = {
+    Kotlin: { course: ['Kotlin Koans', 'https://kotlinlang.org/docs/koans.html', 'Gratis · 2–4 h'], project: 'Añade validación y manejo de errores a un endpoint Kotlin.' },
+    'APIs REST': { course: ['Spring Guides: REST', 'https://spring.io/guides/gs/rest-service', 'Gratis · 2–3 h'], project: 'Diseña un endpoint paginado y documenta sus respuestas HTTP.' },
+    Docker: { course: ['Docker Get Started', 'https://docs.docker.com/get-started/', 'Gratis · 2–4 h'], project: 'Empaqueta la API y PostgreSQL en Docker Compose.' },
+    PostgreSQL: { course: ['PostgreSQL Tutorial', 'https://www.postgresql.org/docs/current/tutorial.html', 'Gratis · 2–4 h'], project: 'Crea un esquema relacional y añade índices para una consulta frecuente.' },
+    Testing: { course: ['JUnit 5 User Guide', 'https://junit.org/junit5/docs/current/user-guide/', 'Gratis · 2–3 h'], project: 'Escribe tests para casos válidos, límites y errores de un endpoint.' },
+    Git: { course: ['Pro Git', 'https://git-scm.com/book/es/v2', 'Gratis · 1–2 h'], project: 'Abre una rama, realiza cambios pequeños y documenta el proceso en un pull request.' },
+    'Servicios cloud': { course: ['AWS Skill Builder', 'https://skillbuilder.aws/', 'Gratis · 2–4 h'], project: 'Despliega una API de prueba y registra pasos, coste y medidas de seguridad.' },
+    Observabilidad: { course: ['OpenTelemetry Documentation', 'https://opentelemetry.io/docs/', 'Gratis · 2–3 h'], project: 'Instrumenta una ruta con logs y métricas básicas.' }
+  };
+
+  function recommendLearning(offerText) {
+    return extractCompetencies(offerText).filter(item => item.type !== 'strong').slice(0, 4).map(item => ({
+      competency: item.name,
+      ...learningPaths[item.name]
+    })).filter(item => item.course);
+  }
+
+  window.MiRutaDomain = { missions, extractCompetencies, readProgress, saveProgress, makeExport, importProgress, getDailyRecommendations, getOpportunitySnapshot, recommendLearning };
 })();

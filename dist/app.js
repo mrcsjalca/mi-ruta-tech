@@ -86,7 +86,7 @@ function mountOfferLinkInput() {
   if (!panel || $('#offer-url')) return;
   const block = document.createElement('div');
   block.className = 'offer-link-block';
-  block.innerHTML = '<label for="offer-url">También puedes guardar un enlace <span>LinkedIn, InfoJobs u otro portal</span></label><div class="offer-link-row"><input id="offer-url" type="url" placeholder="https://www.linkedin.com/jobs/view/..." /><button class="secondary-button" data-action="save-offer-link">Guardar enlace</button></div><small>Si el portal requiere sesión, pega el texto de la oferta como alternativa. La extracción directa llegará con el backend.</small>';
+  block.innerHTML = '<label for="offer-url">Analizar desde el enlace <span>LinkedIn, InfoJobs u otro portal</span></label><div class="offer-link-row"><input id="offer-url" type="url" placeholder="https://www.linkedin.com/jobs/view/..." /><button class="secondary-button" data-action="analyze-offer-link">Analizar enlace</button></div><small id="offer-link-status">Si LinkedIn limita el acceso, podrás pegar aquí el texto de la oferta.</small>';
   const textArea = $('#offer-text');
   panel.insertBefore(block, textArea);
 }
@@ -179,6 +179,7 @@ function analyzeOffer() {
   }
   $('#competency-grid').innerHTML = competencyData.map(({ name, copy, type, label }) => `<article class="competency"><div class="competency-head"><h3>${name}</h3><span class="match ${type}">${label}</span></div><p>${copy}</p><label class="competency-check"><input type="checkbox" ${type === 'strong' ? 'checked' : ''} /> Confirmar en mi ruta</label></article>`).join('');
   renderOpportunitySnapshot(text);
+  renderLearningRecommendations(text);
   const practices = {
     Docker: 'Crea un contenedor para tu API. Guarda el comando con el que otra persona puede arrancarla.',
     PostgreSQL: 'Modela una tabla de incidencias y escribe una consulta que agrupe los fallos por servicio.',
@@ -201,6 +202,21 @@ function analyzeOffer() {
   state.currentOffer = { text, source: 'Texto pegado', analyzedAt: new Date().toISOString() };
   toast('Análisis listo. Revisa las competencias antes de guardarlo.');
   setTimeout(() => $('#offer-results').scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
+}
+
+function renderLearningRecommendations(text) {
+  let section = $('#learning-recommendations');
+  if (!section) {
+    section = document.createElement('section');
+    section.id = 'learning-recommendations';
+    section.className = 'panel learning-recommendations';
+    $('#offer-results').append(section);
+  }
+  const recommendations = domain.recommendLearning(text);
+  section.innerHTML = '<div class="panel-heading"><div><p class="eyebrow">SIGUIENTE PASO</p><h3>Cursos y proyectos para cerrar brechas</h3></div></div>' +
+    (recommendations.length ? '<div class="learning-grid">' + recommendations.map(item =>
+      '<article class="learning-card"><span>' + safeText(item.competency) + '</span><a href="' + safeText(item.course[1]) + '" target="_blank" rel="noopener noreferrer">' + safeText(item.course[0]) + ' ↗</a><small>' + safeText(item.course[2]) + '</small><p>' + safeText(item.project) + '</p></article>'
+    ).join('') + '</div>' : '<p>Las competencias detectadas ya están marcadas como demostradas. Revisa las casillas y añade evidencias.</p>');
 }
 
 document.addEventListener('click', (event) => {
@@ -228,6 +244,7 @@ document.addEventListener('click', (event) => {
   }
   if (action === 'save-answer') { state.interviewAnswer = $('#answer').value; domain.saveProgress(state); toast('Respuesta guardada en tu perfil.'); }
   if (action === 'analyze-offer') analyzeOffer();
+  if (action === 'analyze-offer-link') analyzeOfferLink();
   if (action === 'save-offer') {
     if (!state.currentOffer) { toast('Analiza una oferta antes de guardarla.'); return; }
     const firstLine = state.currentOffer.text.split(/[.!?\n]/).find((part) => part.trim()) || 'Oferta analizada';
@@ -260,6 +277,35 @@ document.addEventListener('click', (event) => {
   if (event.target.closest('.toggle')) { event.target.closest('.toggle').classList.toggle('on'); toast('Preferencia actualizada.'); }
   if (event.target.closest('[data-recommendation]')) { showView('proyecto'); }
 });
+
+async function analyzeOfferLink() {
+  const input = $('#offer-url');
+  let url;
+  try {
+    url = new URL(input.value.trim());
+    if (url.protocol !== 'https:' || !/(^|\.)linkedin\.com$|(^|\.)infojobs\.net$/.test(url.hostname)) throw new Error();
+  } catch (_) {
+    toast('Pega una URL HTTPS válida de LinkedIn o InfoJobs.');
+    return;
+  }
+  $('#offer-link-status').textContent = 'Intentando acceder a la oferta…';
+  try {
+    const response = await fetch(url.href);
+    if (!response.ok) throw new Error();
+    const html = await response.text();
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    const text = (doc.querySelector('main')?.innerText || doc.body.innerText || '').trim();
+    if (text.length < 120) throw new Error();
+    $('#offer-text').value = text.slice(0, 12000);
+    $('#offer-link-status').textContent = 'Texto recuperado. Revisamos requisitos y recomendaciones.';
+    analyzeOffer();
+  } catch (_) {
+    $('#offer-link-status').textContent = 'LinkedIn suele bloquear la lectura desde otra web. Copia y pega aquí la descripción para analizarla. El enlace queda guardado.';
+    state.pendingOfferUrl = url.href;
+    $('#offer-text').focus();
+    toast('El portal no permite acceso directo. Pega el texto de la oferta.');
+  }
+}
 
 document.addEventListener('change', (event) => {
   if (!event.target.matches('#target-salary')) return;

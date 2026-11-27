@@ -14,6 +14,7 @@
 .competency details { margin-top: 1rem; border-top: 1px solid var(--line); padding-top: .8rem; }
 .competency summary { cursor: pointer; font-size: .8rem; font-weight: 700; }
 .competency details[open] summary { margin-bottom: .65rem; }
+.learning-recommendations{margin-top:16px}.learning-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}.learning-card{padding:16px;border:1px solid var(--line);border-radius:10px;background:var(--paper)}.learning-card>*{display:block}.learning-card span{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}.learning-card a{font-weight:700;margin:9px 0;color:#5750ac}.learning-card small{color:var(--muted)}.learning-card p{font-size:13px;line-height:1.5}.dark-mode .learning-card{background:#122033}.offer-link-block small{overflow-wrap:anywhere}
 :is(button,a,input,select,textarea):focus-visible { outline: 3px solid #9272f2; outline-offset: 3px; }
 @media (hover:hover) {
   .primary-button:hover { box-shadow: 0 3px 14px rgb(151 178 42 / 28%); }
